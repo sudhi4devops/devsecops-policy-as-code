@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy
+spec:
+  selector:
+    matchLabels: {app: legacy}
+  template:
+    metadata:
+      labels: {app: legacy}
+    spec:
+      hostNetwork: true
+      containers:
+        - name: legacy
+          image: nginx:latest
+          securityContext:
+            privileged: true
+      volumes:
+        - name: docker-sock
+          hostPath: {path: /var/run/docker.sock}

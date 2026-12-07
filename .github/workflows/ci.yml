@@ -1,0 +1,65 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  OPA_VERSION: v0.70.0
+  CONFTEST_VERSION: 0.56.0
+
+jobs:
+  policy-tests:
+    name: policy unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OPA & conftest
+        run: |
+          curl -sSLo opa "https://github.com/open-policy-agent/opa/releases/download/${OPA_VERSION}/opa_linux_amd64_static"
+          chmod +x opa && sudo mv opa /usr/local/bin/
+          curl -sSL "https://github.com/open-policy-agent/conftest/releases/download/v${CONFTEST_VERSION}/conftest_${CONFTEST_VERSION}_Linux_x86_64.tar.gz" \
+            | sudo tar xz -C /usr/local/bin conftest
+      - name: Rego formatting
+        run: test -z "$(opa fmt -l policy)"
+      - name: Unit tests with coverage
+        run: |
+          opa test policy -v
+          opa test policy --coverage --format=json | jq -r '"Policy coverage: \(.coverage)%"' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Good examples pass, bad examples are rejected
+        run: ./scripts/check-examples.sh
+
+  secrets:
+    name: secret scanning (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+            | tar xz gitleaks
+          ./gitleaks detect --source . --config .gitleaks.toml --redact --verbose
+
+  scanners:
+    name: trivy misconfiguration scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy config scan of the good examples (must be clean of HIGH/CRITICAL)
+        run: |
+          curl -sSL https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz \
+            | tar xz trivy
+          ./trivy config --severity HIGH,CRITICAL --exit-code 1 examples/good
+          ./trivy config --format sarif --output trivy.sarif examples
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always() && github.event_name == 'push'
+        continue-on-error: true
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-config

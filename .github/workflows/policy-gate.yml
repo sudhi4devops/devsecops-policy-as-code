@@ -1,0 +1,45 @@
+# Reusable workflow: other repositories call this to apply the same guardrails.
+#
+#   jobs:
+#     policy:
+#       uses: sudhi4devops/devsecops-policy-as-code/.github/workflows/policy-gate.yml@main
+#       with:
+#         terraform-path: terraform
+#         kubernetes-path: k8s
+name: policy-gate
+
+on:
+  workflow_call:
+    inputs:
+      terraform-path:
+        type: string
+        default: ""
+      kubernetes-path:
+        type: string
+        default: ""
+      dockerfile:
+        type: string
+        default: ""
+
+jobs:
+  conftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: sudhi4devops/devsecops-policy-as-code
+          path: .policy
+      - name: Install conftest
+        run: |
+          curl -sSL https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz \
+            | sudo tar xz -C /usr/local/bin conftest
+      - name: Terraform
+        if: inputs.terraform-path != ''
+        run: conftest test "${{ inputs.terraform-path }}" -p .policy/policy -n terraform.azure
+      - name: Kubernetes
+        if: inputs.kubernetes-path != ''
+        run: conftest test "${{ inputs.kubernetes-path }}" -p .policy/policy -n kubernetes.workloads
+      - name: Dockerfile
+        if: inputs.dockerfile != ''
+        run: conftest test "${{ inputs.dockerfile }}" -p .policy/policy -n docker.dockerfile
