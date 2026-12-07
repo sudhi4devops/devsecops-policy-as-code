@@ -70,3 +70,13 @@ test_cronjob_is_checked if {
 	some msg in workloads.deny with input as cj
 	contains(msg, "unpinned")
 }
+
+test_argo_rollout_is_checked if {
+	ro := {
+		"kind": "Rollout",
+		"metadata": {"name": "api"},
+		"spec": {"template": {"spec": {"containers": [object.union(good_container, {"image": "nginx:latest"})]}}},
+	}
+	some msg in workloads.deny with input as ro
+	contains(msg, "Rollout/api")
+}

@@ -3,7 +3,7 @@ package kubernetes.workloads
 
 import rego.v1
 
-workload_kinds := {"Deployment", "StatefulSet", "DaemonSet", "Job", "ReplicaSet"}
+workload_kinds := {"Deployment", "StatefulSet", "DaemonSet", "Job", "ReplicaSet", "Rollout"}
 
 pod_spec := input.spec.template.spec if workload_kinds[input.kind]
 
