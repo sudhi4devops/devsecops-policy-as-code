@@ -57,7 +57,7 @@ jobs:
             | tar xz trivy
           ./trivy config --severity HIGH,CRITICAL --exit-code 1 examples/good
           ./trivy config --format sarif --output trivy.sarif examples
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: always() && github.event_name == 'push'
         continue-on-error: true
         with:
