@@ -1,0 +1,11 @@
+# Public Azure load balancer in front of a CDE workload: rejected.
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments-public
+spec:
+  type: LoadBalancer
+  selector: {app: payments}
+  ports:
+    - port: 443
+      targetPort: 8443
