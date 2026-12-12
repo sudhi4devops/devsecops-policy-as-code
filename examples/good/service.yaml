@@ -1,0 +1,13 @@
+# Internal Azure load balancer: reachable only from the private network.
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments
+  annotations:
+    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+spec:
+  type: LoadBalancer
+  selector: {app: payments}
+  ports:
+    - port: 443
+      targetPort: 8443

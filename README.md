@@ -36,15 +36,16 @@ flowchart LR
 | | No `:latest` or untagged images | Reproducible, auditable deploys |
 | | No `hostPath` volumes, no `hostNetwork` | Container escape paths |
 | | Warn on missing readiness probes | Zero-downtime rollouts |
+| | `LoadBalancer` Services must be **internal** (`service.beta.kubernetes.io/azure-load-balancer-internal: "true"`) | No public endpoints in the cardholder data environment (PCI DSS) |
 | `docker.dockerfile` | Pinned base images, non-root final `USER` | Supply chain + least privilege |
 | | No `ADD <url>`, no secrets in `ENV`/`ARG` | Integrity and secret leakage |
 | | Warn without `HEALTHCHECK` | Operability |
 
-Covers Deployments, StatefulSets, DaemonSets, Jobs, **CronJobs**, **Argo Rollouts** and bare Pods, including init containers.
+Covers Services (type `LoadBalancer`), Deployments, StatefulSets, DaemonSets, Jobs, **CronJobs**, **Argo Rollouts** and bare Pods, including init containers.
 
 ## Proving the policies work
 
-- **22 Rego unit tests** (`opa test`), coverage reported on every run (> 90%).
+- **27 Rego unit tests** (`opa test`), coverage reported on every run (> 90%).
 - `scripts/check-examples.sh` requires every file in `examples/good` to **pass** and every file in
   `examples/bad` to be **rejected**, so a policy that silently stops matching fails CI.
 - The good examples are also cross-checked with **Trivy** (no HIGH/CRITICAL findings).
